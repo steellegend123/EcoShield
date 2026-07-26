@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://xaeo40p8xu33"]
+
+[node name="Image" type="TextureRect"]
+custom_minimum_size = Vector2(100, 100)
+offset_right = 130.0
+offset_bottom = 52.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+expand_mode = 2
+stretch_mode = 5

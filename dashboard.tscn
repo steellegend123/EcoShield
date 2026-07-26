@@ -1,0 +1,366 @@
+[gd_scene format=3 uid="uid://ce1uvdqosumgi"]
+
+[ext_resource type="Script" uid="uid://diex36jprqmw1" path="res://Dashboard.gd" id="1_23vhs"]
+[ext_resource type="Texture2D" uid="uid://bws65r0bshdtu" path="res://cls/cam.png" id="2_dx5rv"]
+[ext_resource type="FontFile" uid="uid://brlw88d1qnac8" path="res://cls/PlusJakartaSans-VariableFont_wght.ttf" id="2_vyiww"]
+[ext_resource type="FontFile" uid="uid://dddf0r8fxkdu" path="res://cls/PlusJakartaSans-Italic-VariableFont_wght.ttf" id="3_ly5nh"]
+
+[sub_resource type="Gradient" id="Gradient_1o44o"]
+colors = PackedColorArray(0.13725491, 0.18039216, 0.15294118, 1, 0.08235294, 0.10980392, 0.09411765, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_7j0hw"]
+gradient = SubResource("Gradient_1o44o")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_23vhs"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.13725491, 0.18039216, 0.15294118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vyiww"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.13725491, 0.18039216, 0.15294118, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_p5lni"]
+bg_color = Color(0.90588236, 0.29803923, 0.23529412, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_u0aw3"]
+bg_color = Color(0, 0.9019608, 0.4627451, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lhl8p"]
+bg_color = Color(0.13725491, 0.15686275, 0.20392157, 1)
+border_width_left = 20
+border_width_top = 20
+border_width_right = 20
+border_width_bottom = 20
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ly5nh"]
+bg_color = Color(0.13725491, 0.18039216, 0.15294118, 1)
+border_color = Color(0.08627451, 0.105882354, 0.13333334, 1)
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+expand_margin_left = 16.0
+expand_margin_top = 16.0
+expand_margin_right = 16.0
+expand_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_76h3o"]
+bg_color = Color(0.13725491, 0.15686275, 0.20392157, 1)
+border_width_left = 20
+border_width_top = 20
+border_width_right = 20
+border_width_bottom = 20
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bw4wq"]
+bg_color = Color(0.13725491, 0.18039216, 0.15294118, 1)
+border_color = Color(0.08627451, 0.105882354, 0.13333334, 1)
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+expand_margin_left = 16.0
+expand_margin_top = 16.0
+expand_margin_right = 16.0
+expand_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_k1kl5"]
+bg_color = Color(0.13725491, 0.15686275, 0.20392157, 1)
+border_width_left = 20
+border_width_top = 20
+border_width_right = 20
+border_width_bottom = 20
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1w0xl"]
+bg_color = Color(0.13725491, 0.18039216, 0.15294118, 1)
+border_color = Color(0.08627451, 0.105882354, 0.13333334, 1)
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+expand_margin_left = 16.0
+expand_margin_top = 16.0
+expand_margin_right = 16.0
+expand_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1cli1"]
+bg_color = Color(0.13725491, 0.18039216, 0.15294118, 1)
+border_width_left = 20
+border_width_top = 20
+border_width_right = 20
+border_width_bottom = 20
+border_blend = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bc6a6"]
+bg_color = Color(0, 0.9019608, 0.4627451, 1)
+border_width_left = 10
+border_width_top = 10
+border_width_right = 10
+border_width_bottom = 10
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dx5rv"]
+bg_color = Color(0, 0.34117648, 0.7137255, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gt2mv"]
+bg_color = Color(0.6, 0.6, 0.0627451, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
+[node name="Dashboard" type="Control" unique_id=1901061318]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_23vhs")
+metadata/_edit_use_anchors_ = true
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=908356475]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_7j0hw")
+metadata/_edit_use_anchors_ = true
+
+[node name="MainContainer" type="VBoxContainer" parent="." unique_id=1528719388]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 24
+metadata/_edit_use_anchors_ = true
+
+[node name="Header" type="PanelContainer" parent="MainContainer" unique_id=218374617]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_23vhs")
+
+[node name="HeaderLayout" type="HBoxContainer" parent="MainContainer/Header" unique_id=48982304]
+layout_mode = 2
+
+[node name="AppTitle" type="Label" parent="MainContainer/Header/HeaderLayout" unique_id=1084582037]
+layout_mode = 2
+size_flags_horizontal = 6
+size_flags_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("2_vyiww")
+theme_override_font_sizes/font_size = 40
+text = "ECO SHIELD AI"
+horizontal_alignment = 1
+
+[node name="StatusCard" type="PanelContainer" parent="MainContainer" unique_id=1119237617]
+custom_minimum_size = Vector2(0, 500)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vyiww")
+
+[node name="StatusLayout" type="VBoxContainer" parent="MainContainer/StatusCard" unique_id=800041325]
+layout_mode = 2
+
+[node name="StatusTitle" type="Label" parent="MainContainer/StatusCard/StatusLayout" unique_id=1451089617]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_vyiww")
+theme_override_font_sizes/font_size = 50
+text = "STATUS"
+
+[node name="HealthScoreLabel" type="RichTextLabel" parent="MainContainer/StatusCard/StatusLayout" unique_id=949137239]
+custom_minimum_size = Vector2(1000, 100)
+custom_maximum_size = Vector2(1000, 100)
+layout_mode = 2
+theme_override_fonts/normal_font = ExtResource("2_vyiww")
+theme_override_fonts/bold_font = ExtResource("2_vyiww")
+theme_override_fonts/bold_italics_font = ExtResource("2_vyiww")
+theme_override_fonts/italics_font = ExtResource("2_vyiww")
+theme_override_fonts/mono_font = ExtResource("2_vyiww")
+theme_override_font_sizes/normal_font_size = 40
+theme_override_font_sizes/bold_font_size = 40
+theme_override_font_sizes/bold_italics_font_size = 40
+theme_override_font_sizes/italics_font_size = 40
+theme_override_font_sizes/mono_font_size = 40
+text = "100"
+
+[node name="HealthProgress" type="ProgressBar" parent="MainContainer/StatusCard/StatusLayout" unique_id=422961819]
+custom_minimum_size = Vector2(540, 40)
+custom_maximum_size = Vector2(540, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("2_vyiww")
+theme_override_styles/background = SubResource("StyleBoxFlat_p5lni")
+theme_override_styles/fill = SubResource("StyleBoxFlat_u0aw3")
+min_value = 20.0
+value = 20.0
+
+[node name="Fault_grass" type="Label" parent="MainContainer/StatusCard/StatusLayout" unique_id=1560550605]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_vyiww")
+theme_override_font_sizes/font_size = 60
+text = "FAULTS"
+
+[node name="FaultReasons" type="RichTextLabel" parent="MainContainer/StatusCard/StatusLayout" unique_id=1090699772]
+custom_minimum_size = Vector2(1000, 300)
+custom_maximum_size = Vector2(1000, 200)
+layout_mode = 2
+theme_override_fonts/normal_font = ExtResource("3_ly5nh")
+theme_override_fonts/bold_font = ExtResource("3_ly5nh")
+theme_override_fonts/bold_italics_font = ExtResource("3_ly5nh")
+theme_override_fonts/italics_font = ExtResource("3_ly5nh")
+theme_override_fonts/mono_font = ExtResource("3_ly5nh")
+theme_override_font_sizes/normal_font_size = 40
+theme_override_font_sizes/bold_font_size = 40
+theme_override_font_sizes/bold_italics_font_size = 40
+theme_override_font_sizes/italics_font_size = 40
+theme_override_font_sizes/mono_font_size = 40
+fit_content = true
+
+[node name="MetricsGrid" type="GridContainer" parent="MainContainer" unique_id=611831578]
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/h_separation = 40
+theme_override_constants/v_separation = 40
+
+[node name="MoistureBox" type="PanelContainer" parent="MainContainer/MetricsGrid" unique_id=869896308]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_lhl8p")
+
+[node name="Label" type="Label" parent="MainContainer/MetricsGrid/MoistureBox" unique_id=1754334841]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_ly5nh")
+theme_override_font_sizes/font_size = 50
+theme_override_styles/normal = SubResource("StyleBoxFlat_ly5nh")
+text = "moisture val"
+
+[node name="FireRiskBox" type="PanelContainer" parent="MainContainer/MetricsGrid" unique_id=498408030]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_76h3o")
+
+[node name="Label" type="Label" parent="MainContainer/MetricsGrid/FireRiskBox" unique_id=549541666]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_ly5nh")
+theme_override_font_sizes/font_size = 50
+theme_override_styles/normal = SubResource("StyleBoxFlat_bw4wq")
+text = "fire risk"
+
+[node name="SeedVitality" type="PanelContainer" parent="MainContainer/MetricsGrid" unique_id=333203382]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_k1kl5")
+
+[node name="Label" type="Label" parent="MainContainer/MetricsGrid/SeedVitality" unique_id=156693849]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_ly5nh")
+theme_override_font_sizes/font_size = 50
+theme_override_styles/normal = SubResource("StyleBoxFlat_1w0xl")
+text = "seed vitality"
+
+[node name="ChatContainer" type="PanelContainer" parent="MainContainer" unique_id=361060954]
+layout_mode = 2
+size_flags_vertical = 2
+
+[node name="ChatLog" type="RichTextLabel" parent="MainContainer/ChatContainer" unique_id=1784827664]
+custom_minimum_size = Vector2(200, 400)
+custom_maximum_size = Vector2(1080, 400)
+layout_mode = 2
+theme_override_fonts/normal_font = ExtResource("3_ly5nh")
+theme_override_fonts/bold_font = ExtResource("2_vyiww")
+theme_override_fonts/bold_italics_font = ExtResource("3_ly5nh")
+theme_override_fonts/italics_font = ExtResource("3_ly5nh")
+theme_override_fonts/mono_font = ExtResource("2_vyiww")
+theme_override_font_sizes/normal_font_size = 50
+theme_override_font_sizes/bold_font_size = 50
+theme_override_font_sizes/bold_italics_font_size = 50
+theme_override_font_sizes/italics_font_size = 50
+theme_override_font_sizes/mono_font_size = 50
+theme_override_styles/normal = SubResource("StyleBoxFlat_1cli1")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="MainContainer" unique_id=242290932]
+custom_minimum_size = Vector2(1040, 400)
+custom_maximum_size = Vector2(-1, 500)
+layout_mode = 2
+size_flags_vertical = 2
+
+[node name="ScanButton" type="Button" parent="." unique_id=58861354]
+custom_minimum_size = Vector2(150, 150)
+custom_maximum_size = Vector2(150, 150)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -80.0
+offset_right = 40.0
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_vertical = 8
+theme_override_colors/font_color = Color(0.050980393, 0.12156863, 0.09019608, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_bc6a6")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_dx5rv")
+theme_override_styles/hover = SubResource("StyleBoxFlat_gt2mv")
+icon = ExtResource("2_dx5rv")
+expand_icon = true
+metadata/_edit_use_anchors_ = true
+
+[node name="HTTPRequest" type="HTTPRequest" parent="." unique_id=153112937]
+
+[node name="FileDialog" type="FileDialog" parent="." unique_id=1053800790]
