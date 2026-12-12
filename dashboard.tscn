@@ -209,7 +209,7 @@ text = "ECO SHIELD AI"
 horizontal_alignment = 1
 
 [node name="StatusCard" type="PanelContainer" parent="MainContainer" unique_id=1119237617]
-custom_minimum_size = Vector2(0, 500)
+custom_minimum_size = Vector2(0, 420)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_vyiww")
 
@@ -223,8 +223,8 @@ theme_override_font_sizes/font_size = 50
 text = "STATUS"
 
 [node name="HealthScoreLabel" type="RichTextLabel" parent="MainContainer/StatusCard/StatusLayout" unique_id=949137239]
-custom_minimum_size = Vector2(1000, 100)
-custom_maximum_size = Vector2(1000, 100)
+custom_minimum_size = Vector2(0, 100)
+custom_maximum_size = Vector2(-1, 100)
 layout_mode = 2
 theme_override_fonts/normal_font = ExtResource("2_vyiww")
 theme_override_fonts/bold_font = ExtResource("2_vyiww")
@@ -239,8 +239,8 @@ theme_override_font_sizes/mono_font_size = 40
 text = "100"
 
 [node name="HealthProgress" type="ProgressBar" parent="MainContainer/StatusCard/StatusLayout" unique_id=422961819]
-custom_minimum_size = Vector2(540, 40)
-custom_maximum_size = Vector2(540, 40)
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -258,8 +258,8 @@ theme_override_font_sizes/font_size = 60
 text = "FAULTS"
 
 [node name="FaultReasons" type="RichTextLabel" parent="MainContainer/StatusCard/StatusLayout" unique_id=1090699772]
-custom_minimum_size = Vector2(1000, 300)
-custom_maximum_size = Vector2(1000, 200)
+custom_minimum_size = Vector2(0, 140)
+custom_maximum_size = Vector2(-1, 160)
 layout_mode = 2
 theme_override_fonts/normal_font = ExtResource("3_ly5nh")
 theme_override_fonts/bold_font = ExtResource("3_ly5nh")
@@ -276,6 +276,7 @@ fit_content = true
 [node name="MetricsGrid" type="GridContainer" parent="MainContainer" unique_id=611831578]
 layout_mode = 2
 size_flags_vertical = 8
+columns = 3
 theme_override_constants/h_separation = 40
 theme_override_constants/v_separation = 40
 
@@ -317,8 +318,8 @@ layout_mode = 2
 size_flags_vertical = 2
 
 [node name="ChatLog" type="RichTextLabel" parent="MainContainer/ChatContainer" unique_id=1784827664]
-custom_minimum_size = Vector2(200, 400)
-custom_maximum_size = Vector2(1080, 400)
+custom_minimum_size = Vector2(200, 180)
+custom_maximum_size = Vector2(-1, 220)
 layout_mode = 2
 theme_override_fonts/normal_font = ExtResource("3_ly5nh")
 theme_override_fonts/bold_font = ExtResource("2_vyiww")
@@ -333,14 +334,14 @@ theme_override_font_sizes/mono_font_size = 50
 theme_override_styles/normal = SubResource("StyleBoxFlat_1cli1")
 
 [node name="RichTextLabel" type="RichTextLabel" parent="MainContainer" unique_id=242290932]
-custom_minimum_size = Vector2(1040, 400)
-custom_maximum_size = Vector2(-1, 500)
+custom_minimum_size = Vector2(0, 220)
+custom_maximum_size = Vector2(-1, 260)
 layout_mode = 2
 size_flags_vertical = 2
 
 [node name="ScanButton" type="Button" parent="." unique_id=58861354]
-custom_minimum_size = Vector2(150, 150)
-custom_maximum_size = Vector2(150, 150)
+custom_minimum_size = Vector2(120, 120)
+custom_maximum_size = Vector2(120, 120)
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5

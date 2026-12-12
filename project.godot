@@ -20,7 +20,7 @@ config/windows_native_icon="res://cls/pho/Gemini_Generated_Image_50k92950k92950k
 [display]
 
 window/size/viewport_width=1080
-window/size/viewport_height=1920
+window/size/viewport_height=2400
 window/size/resizable=false
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
