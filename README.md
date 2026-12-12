@@ -1,8 +1,16 @@
-"# EcoShield" 
-EcoShield is an Agricultural Land Information System.
+# EcoShield AI
+EcoShield AI is an Agricultural Land Information System.
 
-A lightweight application built with **Godot 4.7** designed to gather agricultural information about a piece of land using minimal effort and resources.
+Built with **Godot 4.7**, EcoShield AI analyzes grassland photos and reports ecological health, soil moisture, fire risk, and seed vitality.
 
 ## Features
-* Low-resource data collection tailored for agricultural land assessment.
-* Lightweight desktop execution for easy field or office testing.
+* Analyze a photo selected from the gallery or captured with the camera on Android.
+* Analyze a photo selected from disk on Windows.
+* Keep the SambaNova API key in the app's local user configuration instead of embedding it in the exported app.
+
+## Build for Android
+The **Build Android APK** GitHub Actions workflow runs on pushes to `main` or can be started manually from the repository's **Actions** tab. It builds a debug-signed APK and uploads it as the `EcoShieldAI-Android-APK` workflow artifact for 90 days; download it from the completed workflow run. The APK is stored as a workflow artifact, not committed to the Git repository. This build is for testing and sideloading, not Play Store distribution.
+
+To export locally, open the project in Godot 4.7, install its Android export templates, configure Android SDK platform 36 and build-tools 36.1.0, then export the **Android** preset to `execut/phn/EcoShieldAI.apk`.
+
+The Android package ID is `com.steellegend123.ecoshieldai`. On first scan, enter a SambaNova API key; it is saved in the app's private `user://config.cfg` file on that device.
