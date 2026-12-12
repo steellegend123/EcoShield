@@ -1,0 +1,67 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.1.0"
+
+      - name: Download Godot 4.7 and Android export templates
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip \
+            --output "$RUNNER_TEMP/godot/editor.zip"
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_export_templates.tpz \
+            --output "$RUNNER_TEMP/godot/templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot/editor"
+          unzip -q "$RUNNER_TEMP/godot/editor.zip" -d "$RUNNER_TEMP/godot/editor"
+          chmod +x "$RUNNER_TEMP/godot/editor/Godot_v4.7-stable_linux.x86_64"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/editor/Godot_v4.7-stable_linux.x86_64" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.stable"
+          for template in android_debug.apk android_release.apk android_source.zip version.txt; do
+            unzip -p "$RUNNER_TEMP/godot/templates.tpz" "templates/$template" \
+              > "$HOME/.local/share/godot/export_templates/4.7.stable/$template"
+          done
+
+      - name: Export Android APK
+        shell: bash
+        run: |
+          mkdir -p execut/phn
+          "$GODOT_BIN" --headless --path . --install-android-build-template \
+            --export-debug "Android" execut/phn/EcoShieldAI.apk
+          test -s execut/phn/EcoShieldAI.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify execut/phn/EcoShieldAI.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EcoShieldAI-Android-APK
+          path: execut/phn/EcoShieldAI.apk
+          if-no-files-found: error
+          retention-days: 90

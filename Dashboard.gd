@@ -18,12 +18,18 @@ extends Control
 @onready var scan_button: Button = $ScanButton
 @onready var file_dialog: FileDialog = $FileDialog
 
+const IMAGE_PICKER_PLUGIN := "GodotGetImage"
+
 # Optional custom window control button references (Assign node paths if using custom window buttons)
 @onready var close_button: Button = get_node_or_null("CloseButton")
 @onready var minimize_button: Button = get_node_or_null("MinimizeButton")
 @onready var maximize_button: Button = get_node_or_null("MaximizeButton")
 
-@export var sambanova_api_key: String = "6f4221fa-05df-4957-b8b9-690422419d64"
+var sambanova_api_key: String = ""
+var android_image_picker: Object
+var android_image_menu: PopupMenu
+var api_key_dialog: ConfirmationDialog
+var api_key_input: LineEdit
 
 const CONFIG_PATH := "user://config.cfg"
 const CONFIG_SECTION := "secrets"
@@ -48,6 +54,9 @@ func _ready() -> void:
 
 	if not http_request.request_completed.is_connected(_on_ai_response_received):
 		http_request.request_completed.connect(_on_ai_response_received)
+
+	if OS.get_name() == "Android":
+		_setup_android_image_picker()
 
 	# Connect window control buttons if present in scene
 	if close_button != null and not close_button.pressed.is_connected(_on_close_button_pressed):
@@ -107,6 +116,10 @@ func _setup_file_dialog() -> void:
 	if file_dialog == null:
 		return
 
+	if OS.get_name() == "Android":
+		file_dialog.use_native_dialog = false
+		return
+
 	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	file_dialog.use_native_dialog = true
@@ -121,8 +134,105 @@ func _setup_file_dialog() -> void:
 		file_dialog.file_selected.connect(_on_file_dialog_file_selected)
 
 
+func _setup_android_image_picker() -> void:
+	if not Engine.has_singleton(IMAGE_PICKER_PLUGIN):
+		_set_log("[color=red]Android image picker is unavailable in this build.[/color]")
+		return
+
+	android_image_picker = Engine.get_singleton(IMAGE_PICKER_PLUGIN)
+	android_image_picker.connect(
+		"image_request_completed",
+		Callable(self, "_on_android_image_request_completed")
+	)
+	android_image_picker.connect("error", Callable(self, "_on_android_image_picker_error"))
+
+	android_image_menu = PopupMenu.new()
+	android_image_menu.add_item("Choose from gallery", 0)
+	android_image_menu.add_item("Take a photo", 1)
+	android_image_menu.id_pressed.connect(_on_android_image_menu_item_selected)
+	add_child(android_image_menu)
+
+
 func _on_scan_button_pressed() -> void:
-	_pick_desktop_image()
+	if sambanova_api_key.strip_edges().is_empty():
+		_show_api_key_dialog()
+		return
+
+	if OS.get_name() == "Android":
+		if android_image_picker == null:
+			_set_log("[color=red]Android image picker is unavailable in this build.[/color]")
+			return
+		android_image_menu.popup_centered()
+	else:
+		_pick_desktop_image()
+
+
+func _on_android_image_menu_item_selected(id: int) -> void:
+	android_image_picker.call("setOptions", {
+		"image_height": 1024,
+		"image_width": 1024,
+		"keep_aspect": true,
+		"image_quality": 80,
+		"image_format": "jpg",
+		"auto_rotate_image": true
+	})
+	if id == 0:
+		android_image_picker.call("getGalleryImage")
+	else:
+		android_image_picker.call("getCameraImage")
+
+
+func _on_android_image_request_completed(images: Dictionary) -> void:
+	for image_bytes: Variant in images.values():
+		if image_bytes is PackedByteArray and not image_bytes.is_empty():
+			_process_image_bytes(image_bytes)
+			return
+	_set_log("[color=red]No usable photo was returned.[/color]")
+
+
+func _on_android_image_picker_error(message: String) -> void:
+	_set_log("[color=red]Photo selection failed: " + message + "[/color]")
+
+
+func _show_api_key_dialog() -> void:
+	if api_key_dialog == null:
+		api_key_dialog = ConfirmationDialog.new()
+		api_key_dialog.title = "SambaNova API key"
+		api_key_dialog.dialog_text = "Enter your SambaNova API key. It is saved only on this device."
+		api_key_input = LineEdit.new()
+		api_key_input.placeholder_text = "API key"
+		api_key_input.secret = true
+		api_key_dialog.add_child(api_key_input)
+		api_key_dialog.confirmed.connect(_on_api_key_confirmed)
+		add_child(api_key_dialog)
+	api_key_dialog.popup_centered()
+	api_key_input.grab_focus()
+
+
+func _on_api_key_confirmed() -> void:
+	sambanova_api_key = api_key_input.text.strip_edges()
+	if sambanova_api_key.is_empty():
+		_set_log("[color=red]An API key is required to analyze photos.[/color]")
+		return
+
+	var cfg := ConfigFile.new()
+	cfg.set_value(CONFIG_SECTION, CONFIG_KEY, sambanova_api_key)
+	var err := cfg.save(CONFIG_PATH)
+	if err != OK:
+		sambanova_api_key = ""
+		_set_log("[color=red]Could not save the API key on this device.[/color]")
+		return
+	_start_image_selection()
+
+
+func _start_image_selection() -> void:
+	if OS.get_name() == "Android":
+		if android_image_picker == null:
+			_set_log("[color=red]Android image picker is unavailable in this build.[/color]")
+			return
+		android_image_menu.popup_centered()
+	else:
+		_pick_desktop_image()
 
 
 func _pick_desktop_image() -> void:
@@ -212,7 +322,7 @@ func _show_uploaded_image(jpeg_bytes: PackedByteArray) -> void:
 
 func _request_sambanova_analysis() -> void:
 	if sambanova_api_key.strip_edges().is_empty():
-		_set_log("[color=red]Add your SambaNova key in user://config.cfg or Inspector.[/color]")
+		_show_api_key_dialog()
 		return
 
 	scan_button.disabled = true
