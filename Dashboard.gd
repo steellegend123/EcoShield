@@ -17,6 +17,10 @@ extends Control
 @onready var http_request: HTTPRequest = $HTTPRequest
 @onready var scan_button: Button = $ScanButton
 @onready var file_dialog: FileDialog = $FileDialog
+@onready var main_container: VBoxContainer = $MainContainer
+@onready var status_card: PanelContainer = $MainContainer/StatusCard
+@onready var metrics_grid: GridContainer = $MainContainer/MetricsGrid
+@onready var chat_container: PanelContainer = $MainContainer/ChatContainer
 
 const IMAGE_PICKER_PLUGIN := "GodotGetImage"
 const MAX_UPLOAD_IMAGE_DIMENSION := 1024
@@ -44,6 +48,7 @@ var current_image_source_path: String = ""
 
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	_configure_mobile_layout()
 
 	# Configure RichTextLabels to auto-expand vertically
 	_configure_rich_labels()
@@ -84,6 +89,81 @@ func _ready() -> void:
 	}, false)
 
 	_set_log("Select a grassland photo to begin analysis.")
+
+
+func _configure_mobile_layout() -> void:
+	var is_mobile := OS.get_name() == "Android" or get_viewport().get_visible_rect().size.x <= 1200.0
+	if not is_mobile:
+		return
+
+	var viewport_size := get_viewport().get_visible_rect().size
+	var horizontal_margin := 20.0 if viewport_size.x >= 1000.0 else 12.0
+	var top_margin := 14.0
+
+	if main_container != null:
+		main_container.offset_left = horizontal_margin
+		main_container.offset_right = -horizontal_margin
+		main_container.offset_top = top_margin
+		main_container.offset_bottom = -100.0
+		main_container.set("theme_override_constants/separation", 14)
+
+	if status_card != null:
+		status_card.custom_minimum_size = Vector2(0, 370)
+
+	if metrics_grid != null:
+		metrics_grid.columns = 3
+		metrics_grid.set("theme_override_constants/h_separation", 12)
+		metrics_grid.set("theme_override_constants/v_separation", 12)
+
+	for card: PanelContainer in [moisture_box, fire_risk_box, seed_vitality_box]:
+		if card != null:
+			card.custom_minimum_size = Vector2(0, 150)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	for label: Label in [moisture_label, fire_risk_label, seed_vitality_label]:
+		if label != null:
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.set("theme_override_font_sizes/font_size", 34)
+
+	if fault_reasons_label != null:
+		fault_reasons_label.custom_minimum_size = Vector2(0, 130)
+		fault_reasons_label.custom_maximum_size = Vector2(-1, 150)
+		fault_reasons_label.set("theme_override_font_sizes/normal_font_size", 34)
+		fault_reasons_label.set("theme_override_font_sizes/bold_font_size", 34)
+
+	if health_score_label != null:
+		health_score_label.custom_minimum_size = Vector2(0, 90)
+		health_score_label.custom_maximum_size = Vector2(-1, 90)
+		health_score_label.set("theme_override_font_sizes/normal_font_size", 34)
+		health_score_label.set("theme_override_font_sizes/bold_font_size", 34)
+
+	if health_bar != null:
+		health_bar.custom_minimum_size = Vector2(0, 28)
+		health_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if chat_container != null:
+		chat_container.custom_minimum_size = Vector2(0, 170)
+
+	if chat_log != null:
+		chat_log.custom_minimum_size = Vector2(0, 150)
+		chat_log.custom_maximum_size = Vector2(-1, 180)
+		chat_log.set("theme_override_font_sizes/normal_font_size", 34)
+		chat_log.set("theme_override_font_sizes/bold_font_size", 34)
+
+	if photo_preview != null:
+		photo_preview.custom_minimum_size = Vector2(0, 220)
+		photo_preview.custom_maximum_size = Vector2(-1, 240)
+
+	if scan_button != null:
+		var button_size := 112.0
+		scan_button.custom_minimum_size = Vector2(button_size, button_size)
+		scan_button.custom_maximum_size = Vector2(button_size, button_size)
+		scan_button.offset_left = -button_size * 0.5
+		scan_button.offset_right = button_size * 0.5
+		scan_button.offset_top = -button_size - 18.0
+		scan_button.offset_bottom = -18.0
 
 
 func _configure_rich_labels() -> void:
@@ -164,9 +244,20 @@ func _on_scan_button_pressed() -> void:
 		if android_image_picker == null:
 			_set_log("[color=red]Android image picker is unavailable in this build.[/color]")
 			return
-		android_image_menu.popup_centered()
+		_popup_android_image_menu()
 	else:
 		_pick_desktop_image()
+
+
+func _popup_android_image_menu() -> void:
+	if android_image_menu == null:
+		return
+
+	if OS.get_name() == "Android":
+		var viewport_size := get_viewport().get_visible_rect().size
+		android_image_menu.popup_centered(Vector2(viewport_size.x * 0.82, viewport_size.y * 0.24))
+	else:
+		android_image_menu.popup_centered()
 
 
 func _on_android_image_menu_item_selected(id: int) -> void:
@@ -207,7 +298,12 @@ func _show_api_key_dialog() -> void:
 		api_key_dialog.add_child(api_key_input)
 		api_key_dialog.confirmed.connect(_on_api_key_confirmed)
 		add_child(api_key_dialog)
-	api_key_dialog.popup_centered()
+	var viewport_size := get_viewport().get_visible_rect().size
+	if OS.get_name() == "Android":
+		api_key_dialog.min_size = Vector2(viewport_size.x * 0.88, viewport_size.y * 0.34)
+		api_key_dialog.popup_centered(Vector2(viewport_size.x * 0.88, viewport_size.y * 0.34))
+	else:
+		api_key_dialog.popup_centered_ratio(0.7)
 	api_key_input.grab_focus()
 
 
@@ -232,14 +328,19 @@ func _start_image_selection() -> void:
 		if android_image_picker == null:
 			_set_log("[color=red]Android image picker is unavailable in this build.[/color]")
 			return
-		android_image_menu.popup_centered()
+		_popup_android_image_menu()
 	else:
 		_pick_desktop_image()
 
 
 func _pick_desktop_image() -> void:
 	if file_dialog != null:
-		file_dialog.popup_centered_ratio(0.7)
+		if OS.get_name() == "Android":
+			var viewport_size := get_viewport().get_visible_rect().size
+			file_dialog.min_size = Vector2(viewport_size.x * 0.92, viewport_size.y * 0.72)
+			file_dialog.popup_centered_ratio(0.92)
+		else:
+			file_dialog.popup_centered_ratio(0.7)
 	else:
 		_set_log("[color=red]File dialog node is missing or not assigned.[/color]")
 
