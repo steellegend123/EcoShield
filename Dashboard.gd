@@ -19,6 +19,8 @@ extends Control
 @onready var file_dialog: FileDialog = $FileDialog
 
 const IMAGE_PICKER_PLUGIN := "GodotGetImage"
+const MAX_UPLOAD_IMAGE_DIMENSION := 1024
+const UPLOAD_JPEG_QUALITY := 80
 
 # Optional custom window control button references (Assign node paths if using custom window buttons)
 @onready var close_button: Button = get_node_or_null("CloseButton")
@@ -169,10 +171,10 @@ func _on_scan_button_pressed() -> void:
 
 func _on_android_image_menu_item_selected(id: int) -> void:
 	android_image_picker.call("setOptions", {
-		"image_height": 1024,
-		"image_width": 1024,
+		"image_height": MAX_UPLOAD_IMAGE_DIMENSION,
+		"image_width": MAX_UPLOAD_IMAGE_DIMENSION,
 		"keep_aspect": true,
-		"image_quality": 80,
+		"image_quality": UPLOAD_JPEG_QUALITY,
 		"image_format": "jpg",
 		"auto_rotate_image": true
 	})
@@ -263,9 +265,17 @@ func send_photo_to_ai(file_path: String) -> void:
 		_set_log("[color=red]Unsupported image format. Use JPG, PNG, or WEBP.[/color]")
 		return
 
-	image.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
-	var jpeg_bytes := image.save_jpg_to_buffer(0.8)
-	_process_image_bytes(jpeg_bytes)
+	var longest_edge := maxi(image.get_width(), image.get_height())
+	if longest_edge > MAX_UPLOAD_IMAGE_DIMENSION:
+		var scale := float(MAX_UPLOAD_IMAGE_DIMENSION) / float(longest_edge)
+		var target_size := Vector2i(
+			maxi(1, roundi(image.get_width() * scale)),
+			maxi(1, roundi(image.get_height() * scale))
+		)
+		image.resize(target_size.x, target_size.y, Image.INTERPOLATE_LANCZOS)
+
+	var jpeg_bytes := image.save_jpg_to_buffer(float(UPLOAD_JPEG_QUALITY) / 100.0)
+	_process_image_bytes(jpeg_bytes, image)
 
 
 func _decode_image(bytes: PackedByteArray) -> Image:
@@ -293,28 +303,30 @@ func _decode_image(bytes: PackedByteArray) -> Image:
 	return image if loaded else null
 
 
-func _process_image_bytes(jpeg_bytes: PackedByteArray) -> void:
+func _process_image_bytes(jpeg_bytes: PackedByteArray, preview_image: Image = null) -> void:
 	if chat_log != null:
 		chat_log.clear()
 
 	current_image_base64 = Marshalls.raw_to_base64(jpeg_bytes)
-	_show_uploaded_image(jpeg_bytes)
+	if preview_image == null:
+		preview_image = Image.new()
+		if preview_image.load_jpg_from_buffer(jpeg_bytes) != OK:
+			preview_image = null
+	_show_uploaded_image(preview_image)
 	_set_log("[color=#2ecc71][b]System:[/b] Photo loaded. Sending image to AI Pipeline...[/color]")
 	_request_sambanova_analysis()
 
 
-func _show_uploaded_image(jpeg_bytes: PackedByteArray) -> void:
+func _show_uploaded_image(image: Image) -> void:
 	if photo_preview == null:
 		return
 
 	photo_preview.clear()
-
-	var img := Image.new()
-	if img.load_jpg_from_buffer(jpeg_bytes) != OK:
+	if image == null or image.is_empty():
 		photo_preview.append_text("Uploaded image preview unavailable.")
 		return
 
-	current_preview_texture = ImageTexture.create_from_image(img)
+	current_preview_texture = ImageTexture.create_from_image(image)
 	photo_preview.append_text("[center]")
 	photo_preview.add_image(current_preview_texture, 320, 240)
 	photo_preview.append_text("[/center]")
