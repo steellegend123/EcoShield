@@ -21,10 +21,16 @@ extends Control
 @onready var status_card: PanelContainer = $MainContainer/StatusCard
 @onready var metrics_grid: GridContainer = $MainContainer/MetricsGrid
 @onready var chat_container: PanelContainer = $MainContainer/ChatContainer
+@onready var app_title: Label = $MainContainer/Header/HeaderLayout/AppTitle
+@onready var status_title: Label = $MainContainer/StatusCard/StatusLayout/StatusTitle
+@onready var fault_title: Label = $MainContainer/StatusCard/StatusLayout/Fault_grass
 
 const IMAGE_PICKER_PLUGIN := "GodotGetImage"
 const MAX_UPLOAD_IMAGE_DIMENSION := 1024
 const UPLOAD_JPEG_QUALITY := 80
+const DIALOG_MODE_NONE := 0
+const DIALOG_MODE_API_KEY := 1
+const DIALOG_MODE_PHOTO_SOURCE := 2
 
 # Optional custom window control button references (Assign node paths if using custom window buttons)
 @onready var close_button: Button = get_node_or_null("CloseButton")
@@ -33,9 +39,16 @@ const UPLOAD_JPEG_QUALITY := 80
 
 var sambanova_api_key: String = ""
 var android_image_picker: Object
-var android_image_menu: PopupMenu
 var api_key_dialog: ConfirmationDialog
 var api_key_input: LineEdit
+var mobile_dialog_overlay: Control
+var mobile_dialog_title: Label
+var mobile_dialog_message: Label
+var mobile_dialog_input: LineEdit
+var mobile_dialog_primary: Button
+var mobile_dialog_secondary: Button
+var mobile_dialog_cancel: Button
+var mobile_dialog_mode: int = DIALOG_MODE_NONE
 
 const CONFIG_PATH := "user://config.cfg"
 const CONFIG_SECTION := "secrets"
@@ -97,73 +110,355 @@ func _configure_mobile_layout() -> void:
 		return
 
 	var viewport_size := get_viewport().get_visible_rect().size
-	var horizontal_margin := 20.0 if viewport_size.x >= 1000.0 else 12.0
-	var top_margin := 14.0
+	var margin := clampf(viewport_size.x * 0.045, 28.0, 48.0)
+	var scroll := ScrollContainer.new()
+	scroll.name = "DashboardScroll"
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_bottom = -184.0
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	move_child(scroll, 1)
 
-	if main_container != null:
-		main_container.offset_left = horizontal_margin
-		main_container.offset_right = -horizontal_margin
-		main_container.offset_top = top_margin
-		main_container.offset_bottom = -100.0
-		main_container.set("theme_override_constants/separation", 14)
+	var margins := MarginContainer.new()
+	margins.add_theme_constant_override("margin_left", int(margin))
+	margins.add_theme_constant_override("margin_right", int(margin))
+	margins.add_theme_constant_override("margin_top", 32)
+	margins.add_theme_constant_override("margin_bottom", 36)
+	margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(margins)
+	main_container.reparent(margins, false)
+	main_container.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	main_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_container.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	main_container.add_theme_constant_override("separation", 22)
+
+	main_container.move_child(photo_preview, chat_container.get_index())
+	_add_mobile_section_heading("FIELD CONDITIONS", metrics_grid)
+	_add_mobile_section_heading("PHOTO", photo_preview)
+	_add_mobile_section_heading("LATEST UPDATE", chat_container)
+
+	var header: PanelContainer = main_container.get_node("Header")
+	header.custom_minimum_size = Vector2(0, 80)
+	header.add_theme_stylebox_override("panel", _mobile_surface_style(
+		Color(0.09, 0.15, 0.12), Color(0.16, 0.27, 0.2), 22, 22
+	))
+
+	app_title.text = "ECO SHIELD"
+	app_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	app_title.add_theme_font_size_override("font_size", 36)
+	app_title.add_theme_color_override("font_color", Color(0.91, 0.97, 0.93))
+	var ui_font := app_title.get_theme_font("font")
+	_create_mobile_dialog(viewport_size, margin, ui_font)
 
 	if status_card != null:
-		status_card.custom_minimum_size = Vector2(0, 370)
+		status_card.custom_minimum_size = Vector2(0, 330)
+		status_card.add_theme_stylebox_override("panel", _mobile_surface_style(
+			Color(0.09, 0.17, 0.13), Color(0.19, 0.34, 0.25), 28, 28
+		))
+
+	status_title.text = "ECOSYSTEM STATUS"
+	status_title.add_theme_font_size_override("font_size", 28)
+	status_title.add_theme_color_override("font_color", Color(0.67, 0.84, 0.72))
+
+	if health_score_label != null:
+		health_score_label.bbcode_enabled = true
+		health_score_label.custom_minimum_size = Vector2(0, 88)
+		health_score_label.custom_maximum_size = Vector2(-1, 110)
+		health_score_label.add_theme_font_override("normal_font", ui_font)
+		health_score_label.add_theme_font_override("bold_font", ui_font)
+		health_score_label.add_theme_font_size_override("normal_font_size", 28)
+		health_score_label.add_theme_font_size_override("bold_font_size", 58)
+		health_score_label.add_theme_color_override("default_color", Color(0.96, 0.98, 0.96))
+
+	if health_bar != null:
+		health_bar.custom_minimum_size = Vector2(0, 16)
+		health_bar.show_percentage = false
+		health_bar.add_theme_stylebox_override("background", _mobile_surface_style(
+			Color(0.16, 0.23, 0.19), Color(0.16, 0.23, 0.19), 12, 0
+		))
+		health_bar.add_theme_stylebox_override("fill", _mobile_surface_style(
+			Color(0.18, 0.82, 0.49), Color(0.18, 0.82, 0.49), 12, 0
+		))
+
+	fault_title.text = "FIELD NOTES"
+	fault_title.add_theme_font_size_override("font_size", 24)
+	fault_title.add_theme_color_override("font_color", Color(0.67, 0.84, 0.72))
+
+	if fault_reasons_label != null:
+		fault_reasons_label.bbcode_enabled = true
+		fault_reasons_label.custom_minimum_size = Vector2(0, 64)
+		fault_reasons_label.custom_maximum_size = Vector2(-1, 84)
+		fault_reasons_label.add_theme_font_override("normal_font", ui_font)
+		fault_reasons_label.add_theme_font_override("bold_font", ui_font)
+		fault_reasons_label.add_theme_font_size_override("normal_font_size", 26)
+		fault_reasons_label.add_theme_font_size_override("bold_font_size", 26)
+		fault_reasons_label.add_theme_color_override("default_color", Color(0.91, 0.95, 0.92))
 
 	if metrics_grid != null:
 		metrics_grid.columns = 3
-		metrics_grid.set("theme_override_constants/h_separation", 12)
-		metrics_grid.set("theme_override_constants/v_separation", 12)
+		metrics_grid.add_theme_constant_override("h_separation", 14)
+		metrics_grid.add_theme_constant_override("v_separation", 14)
 
 	for card: PanelContainer in [moisture_box, fire_risk_box, seed_vitality_box]:
-		if card != null:
-			card.custom_minimum_size = Vector2(0, 150)
-			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0, 148)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _mobile_surface_style(
+			Color(0.11, 0.21, 0.16), Color(0.18, 0.32, 0.23), 22, 18
+		))
 
 	for label: Label in [moisture_label, fire_risk_label, seed_vitality_label]:
-		if label != null:
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			label.set("theme_override_font_sizes/font_size", 34)
-
-	if fault_reasons_label != null:
-		fault_reasons_label.custom_minimum_size = Vector2(0, 130)
-		fault_reasons_label.custom_maximum_size = Vector2(-1, 150)
-		fault_reasons_label.set("theme_override_font_sizes/normal_font_size", 34)
-		fault_reasons_label.set("theme_override_font_sizes/bold_font_size", 34)
-
-	if health_score_label != null:
-		health_score_label.custom_minimum_size = Vector2(0, 90)
-		health_score_label.custom_maximum_size = Vector2(-1, 90)
-		health_score_label.set("theme_override_font_sizes/normal_font_size", 34)
-		health_score_label.set("theme_override_font_sizes/bold_font_size", 34)
-
-	if health_bar != null:
-		health_bar.custom_minimum_size = Vector2(0, 28)
-		health_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_override("font", ui_font)
+		label.add_theme_font_size_override("font_size", 25)
+		label.add_theme_color_override("font_color", Color(0.92, 0.97, 0.93))
+		label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 
 	if chat_container != null:
-		chat_container.custom_minimum_size = Vector2(0, 170)
+		chat_container.custom_minimum_size = Vector2(0, 150)
+		chat_container.add_theme_stylebox_override("panel", _mobile_surface_style(
+			Color(0.09, 0.15, 0.12), Color(0.16, 0.27, 0.2), 24, 22
+		))
 
 	if chat_log != null:
-		chat_log.custom_minimum_size = Vector2(0, 150)
-		chat_log.custom_maximum_size = Vector2(-1, 180)
-		chat_log.set("theme_override_font_sizes/normal_font_size", 34)
-		chat_log.set("theme_override_font_sizes/bold_font_size", 34)
+		chat_log.bbcode_enabled = true
+		chat_log.custom_minimum_size = Vector2(0, 104)
+		chat_log.custom_maximum_size = Vector2(-1, 300)
+		chat_log.fit_content = true
+		chat_log.scroll_active = true
+		chat_log.add_theme_font_override("normal_font", ui_font)
+		chat_log.add_theme_font_override("bold_font", ui_font)
+		chat_log.add_theme_font_size_override("normal_font_size", 26)
+		chat_log.add_theme_font_size_override("bold_font_size", 26)
+		chat_log.add_theme_color_override("default_color", Color(0.91, 0.95, 0.92))
+		chat_log.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 
 	if photo_preview != null:
-		photo_preview.custom_minimum_size = Vector2(0, 220)
-		photo_preview.custom_maximum_size = Vector2(-1, 240)
+		photo_preview.bbcode_enabled = true
+		var preview_height := clampf(viewport_size.y * 0.32, 430.0, 760.0)
+		photo_preview.custom_minimum_size = Vector2(0, preview_height)
+		photo_preview.custom_maximum_size = Vector2(-1, preview_height + 160.0)
+		photo_preview.fit_content = true
+		photo_preview.scroll_active = false
+		photo_preview.add_theme_font_override("normal_font", ui_font)
+		photo_preview.add_theme_font_size_override("normal_font_size", 26)
+		photo_preview.add_theme_color_override("default_color", Color(0.67, 0.79, 0.7))
+		photo_preview.add_theme_stylebox_override("normal", _mobile_surface_style(
+			Color(0.07, 0.12, 0.09), Color(0.16, 0.27, 0.2), 24, 18
+		))
+		photo_preview.text = "[center][color=#9bb8a4]Your selected photo will appear here[/color]\n[color=#6f8b78]Use the button below to capture or choose an image[/color][/center]"
 
 	if scan_button != null:
-		var button_size := 112.0
-		scan_button.custom_minimum_size = Vector2(button_size, button_size)
-		scan_button.custom_maximum_size = Vector2(button_size, button_size)
-		scan_button.offset_left = -button_size * 0.5
-		scan_button.offset_right = button_size * 0.5
-		scan_button.offset_top = -button_size - 18.0
-		scan_button.offset_bottom = -18.0
+		scan_button.text = "Scan a photo"
+		scan_button.custom_minimum_size = Vector2(0, 120)
+		scan_button.custom_maximum_size = Vector2(-1, 120)
+		scan_button.anchor_left = 0.0
+		scan_button.anchor_right = 1.0
+		scan_button.anchor_top = 1.0
+		scan_button.anchor_bottom = 1.0
+		scan_button.offset_left = margin
+		scan_button.offset_right = -margin
+		scan_button.offset_top = -156.0
+		scan_button.offset_bottom = -28.0
+		scan_button.add_theme_font_size_override("font_size", 30)
+		scan_button.add_theme_color_override("font_color", Color(0.04, 0.14, 0.09))
+		scan_button.add_theme_color_override("font_hover_color", Color(0.04, 0.14, 0.09))
+		scan_button.add_theme_stylebox_override("normal", _mobile_surface_style(
+			Color(0.18, 0.84, 0.5), Color(0.18, 0.84, 0.5), 28, 24
+		))
+		scan_button.add_theme_stylebox_override("hover", _mobile_surface_style(
+			Color(0.24, 0.9, 0.56), Color(0.24, 0.9, 0.56), 28, 24
+		))
+		scan_button.add_theme_stylebox_override("pressed", _mobile_surface_style(
+			Color(0.12, 0.68, 0.39), Color(0.12, 0.68, 0.39), 28, 24
+		))
+
+
+func _add_mobile_section_heading(text: String, before: Control) -> void:
+	var heading := Label.new()
+	heading.name = text.replace(" ", "") + "Heading"
+	heading.text = text
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color(0.67, 0.84, 0.72))
+	heading.add_theme_font_override("font", app_title.get_theme_font("font"))
+	main_container.add_child(heading)
+	main_container.move_child(heading, before.get_index())
+
+
+func _mobile_surface_style(background: Color, border: Color, radius: int, margin: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left = margin
+	style.content_margin_top = margin
+	style.content_margin_right = margin
+	style.content_margin_bottom = margin
+	return style
+
+
+func _create_mobile_dialog(viewport_size: Vector2, margin: float, ui_font: Font) -> void:
+	mobile_dialog_overlay = Control.new()
+	mobile_dialog_overlay.name = "MobileDialogOverlay"
+	mobile_dialog_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mobile_dialog_overlay.z_index = 100
+	mobile_dialog_overlay.visible = false
+	mobile_dialog_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(mobile_dialog_overlay)
+
+	var dim_background := ColorRect.new()
+	dim_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim_background.color = Color(0.015, 0.035, 0.025, 0.78)
+	dim_background.mouse_filter = Control.MOUSE_FILTER_STOP
+	mobile_dialog_overlay.add_child(dim_background)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.add_theme_constant_override("margin_left", int(margin))
+	center.add_theme_constant_override("margin_right", int(margin))
+	center.add_theme_constant_override("margin_top", 32)
+	center.add_theme_constant_override("margin_bottom", 32)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_dialog_overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(viewport_size.x - 2.0 * margin, 0)
+	panel.add_theme_stylebox_override("panel", _mobile_surface_style(
+		Color(0.075, 0.13, 0.095), Color(0.25, 0.48, 0.32), 30, 0
+	))
+	center.add_child(panel)
+
+	var content_margins := MarginContainer.new()
+	content_margins.add_theme_constant_override("margin_left", 32)
+	content_margins.add_theme_constant_override("margin_right", 32)
+	content_margins.add_theme_constant_override("margin_top", 34)
+	content_margins.add_theme_constant_override("margin_bottom", 30)
+	panel.add_child(content_margins)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 20)
+	content_margins.add_child(content)
+
+	mobile_dialog_title = Label.new()
+	mobile_dialog_title.add_theme_font_override("font", ui_font)
+	mobile_dialog_title.add_theme_font_size_override("font_size", 36)
+	mobile_dialog_title.add_theme_color_override("font_color", Color(0.94, 0.98, 0.95))
+	mobile_dialog_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(mobile_dialog_title)
+
+	mobile_dialog_message = Label.new()
+	mobile_dialog_message.custom_minimum_size = Vector2(0, 76)
+	mobile_dialog_message.add_theme_font_override("font", ui_font)
+	mobile_dialog_message.add_theme_font_size_override("font_size", 27)
+	mobile_dialog_message.add_theme_color_override("font_color", Color(0.75, 0.85, 0.78))
+	mobile_dialog_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(mobile_dialog_message)
+
+	mobile_dialog_input = LineEdit.new()
+	mobile_dialog_input.custom_minimum_size = Vector2(0, 88)
+	mobile_dialog_input.add_theme_font_override("font", ui_font)
+	mobile_dialog_input.add_theme_font_size_override("font_size", 28)
+	mobile_dialog_input.add_theme_color_override("font_color", Color(0.95, 0.98, 0.96))
+	mobile_dialog_input.add_theme_color_override("font_placeholder_color", Color(0.57, 0.68, 0.6))
+	mobile_dialog_input.add_theme_stylebox_override("normal", _mobile_surface_style(
+		Color(0.035, 0.075, 0.05), Color(0.24, 0.4, 0.29), 18, 18
+	))
+	mobile_dialog_input.add_theme_stylebox_override("focus", _mobile_surface_style(
+		Color(0.035, 0.075, 0.05), Color(0.28, 0.82, 0.48), 18, 18
+	))
+	mobile_dialog_input.placeholder_text = "SambaNova API key"
+	mobile_dialog_input.secret = true
+	content.add_child(mobile_dialog_input)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	content.add_child(actions)
+
+	mobile_dialog_primary = _create_mobile_dialog_button("Continue", true)
+	mobile_dialog_primary.pressed.connect(_on_mobile_dialog_primary_pressed)
+	actions.add_child(mobile_dialog_primary)
+
+	mobile_dialog_secondary = _create_mobile_dialog_button("Cancel", false)
+	mobile_dialog_secondary.pressed.connect(_on_mobile_dialog_secondary_pressed)
+	actions.add_child(mobile_dialog_secondary)
+
+	mobile_dialog_cancel = _create_mobile_dialog_button("Close", false)
+	mobile_dialog_cancel.pressed.connect(_hide_mobile_dialog)
+	actions.add_child(mobile_dialog_cancel)
+
+	for button: Button in [mobile_dialog_primary, mobile_dialog_secondary, mobile_dialog_cancel]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size = Vector2(0, 112)
+
+
+func _create_mobile_dialog_button(text: String, primary: bool) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_font_override("font", app_title.get_theme_font("font"))
+	button.add_theme_font_size_override("font_size", 24)
+	button.add_theme_color_override("font_color", Color(0.04, 0.14, 0.09) if primary else Color(0.9, 0.96, 0.92))
+	var normal_color := Color(0.18, 0.84, 0.5) if primary else Color(0.13, 0.21, 0.16)
+	var hover_color := Color(0.24, 0.9, 0.56) if primary else Color(0.18, 0.28, 0.21)
+	var pressed_color := Color(0.12, 0.68, 0.39) if primary else Color(0.1, 0.17, 0.13)
+	button.add_theme_stylebox_override("normal", _mobile_surface_style(normal_color, normal_color, 18, 12))
+	button.add_theme_stylebox_override("hover", _mobile_surface_style(hover_color, hover_color, 18, 12))
+	button.add_theme_stylebox_override("pressed", _mobile_surface_style(pressed_color, pressed_color, 18, 12))
+	return button
+
+
+func _show_mobile_api_key_dialog() -> void:
+	mobile_dialog_mode = DIALOG_MODE_API_KEY
+	mobile_dialog_title.text = "Connect EcoShield"
+	mobile_dialog_message.text = "Enter your SambaNova API key to analyze photos. It stays saved on this device."
+	mobile_dialog_input.visible = true
+	mobile_dialog_input.text = ""
+	mobile_dialog_primary.text = "Save key"
+	mobile_dialog_secondary.text = "Cancel"
+	mobile_dialog_secondary.visible = true
+	mobile_dialog_cancel.visible = false
+	mobile_dialog_overlay.show()
+	mobile_dialog_input.grab_focus()
+
+
+func _show_mobile_photo_dialog() -> void:
+	mobile_dialog_mode = DIALOG_MODE_PHOTO_SOURCE
+	mobile_dialog_title.text = "Add a field photo"
+	mobile_dialog_message.text = "Capture a new photo or choose an image from your gallery."
+	mobile_dialog_input.visible = false
+	mobile_dialog_primary.text = "Choose from gallery"
+	mobile_dialog_secondary.text = "Take a photo"
+	mobile_dialog_secondary.visible = true
+	mobile_dialog_cancel.visible = true
+	mobile_dialog_overlay.show()
+
+
+func _hide_mobile_dialog() -> void:
+	mobile_dialog_mode = DIALOG_MODE_NONE
+	if mobile_dialog_overlay != null:
+		mobile_dialog_overlay.hide()
+
+
+func _on_mobile_dialog_primary_pressed() -> void:
+	if mobile_dialog_mode == DIALOG_MODE_API_KEY:
+		if mobile_dialog_input.text.strip_edges().is_empty():
+			mobile_dialog_message.text = "Enter an API key to continue."
+			return
+		api_key_input = mobile_dialog_input
+		_hide_mobile_dialog()
+		_on_api_key_confirmed()
+	elif mobile_dialog_mode == DIALOG_MODE_PHOTO_SOURCE:
+		_hide_mobile_dialog()
+		_on_android_image_menu_item_selected(0)
+
+
+func _on_mobile_dialog_secondary_pressed() -> void:
+	if mobile_dialog_mode == DIALOG_MODE_PHOTO_SOURCE:
+		_hide_mobile_dialog()
+		_on_android_image_menu_item_selected(1)
+	else:
+		_hide_mobile_dialog()
 
 
 func _configure_rich_labels() -> void:
@@ -228,13 +523,6 @@ func _setup_android_image_picker() -> void:
 	)
 	android_image_picker.connect("error", Callable(self, "_on_android_image_picker_error"))
 
-	android_image_menu = PopupMenu.new()
-	android_image_menu.add_item("Choose from gallery", 0)
-	android_image_menu.add_item("Take a photo", 1)
-	android_image_menu.id_pressed.connect(_on_android_image_menu_item_selected)
-	add_child(android_image_menu)
-
-
 func _on_scan_button_pressed() -> void:
 	if sambanova_api_key.strip_edges().is_empty():
 		_show_api_key_dialog()
@@ -250,14 +538,11 @@ func _on_scan_button_pressed() -> void:
 
 
 func _popup_android_image_menu() -> void:
-	if android_image_menu == null:
+	if mobile_dialog_overlay == null:
+		_set_log("[color=red]Photo source dialog is unavailable.[/color]")
 		return
 
-	if OS.get_name() == "Android":
-		var viewport_size := get_viewport().get_visible_rect().size
-		android_image_menu.popup_centered(Vector2(viewport_size.x * 0.82, viewport_size.y * 0.24))
-	else:
-		android_image_menu.popup_centered()
+	_show_mobile_photo_dialog()
 
 
 func _on_android_image_menu_item_selected(id: int) -> void:
@@ -288,6 +573,11 @@ func _on_android_image_picker_error(message: String) -> void:
 
 
 func _show_api_key_dialog() -> void:
+	var is_mobile := OS.get_name() == "Android" or get_viewport().get_visible_rect().size.x <= 1200.0
+	if is_mobile and mobile_dialog_overlay != null:
+		_show_mobile_api_key_dialog()
+		return
+
 	if api_key_dialog == null:
 		api_key_dialog = ConfirmationDialog.new()
 		api_key_dialog.title = "SambaNova API key"
@@ -429,7 +719,17 @@ func _show_uploaded_image(image: Image) -> void:
 
 	current_preview_texture = ImageTexture.create_from_image(image)
 	photo_preview.append_text("[center]")
-	photo_preview.add_image(current_preview_texture, 320, 240)
+	var preview_bounds := Vector2(
+		maxf(1.0, get_viewport_rect().size.x - 2.0 * 100.0),
+		minf(700.0, get_viewport_rect().size.y * 0.3)
+	)
+	var image_size := Vector2(image.get_width(), image.get_height())
+	var preview_scale := minf(preview_bounds.x / image_size.x, preview_bounds.y / image_size.y)
+	photo_preview.add_image(
+		current_preview_texture,
+		maxi(1, roundi(image_size.x * preview_scale)),
+		maxi(1, roundi(image_size.y * preview_scale))
+	)
 	photo_preview.append_text("[/center]")
 
 
@@ -531,10 +831,6 @@ func _strip_code_fences(text: String) -> String:
 	return cleaned.strip_edges()
 
 
-func _format_metric(name: String, value: String) -> String:
-	return "%s: %s" % [name, value]
-
-
 func load_dashboard_data(data: Dictionary, animate: bool = true) -> void:
 	var score: int = clampi(int(data.get("health_score", 0)), 0, 100)
 	var status_text: String = str(data.get("status_text", "Unknown"))
@@ -552,9 +848,9 @@ func load_dashboard_data(data: Dictionary, animate: bool = true) -> void:
 	if fault_reasons_label != null:
 		fault_reasons_label.text = "[b]Issues Detected:[/b] " + fault_reasons
 
-	moisture_label.text = _format_metric("Soil Moisture", moisture)
-	fire_risk_label.text = _format_metric("Fire Risk", fire_risk)
-	seed_vitality_label.text = _format_metric("Seed Vitality", seed_vitality)
+	moisture_label.text = "SOIL MOISTURE\n" + moisture
+	fire_risk_label.text = "FIRE RISK\n" + fire_risk
+	seed_vitality_label.text = "SEED VITALITY\n" + seed_vitality
 
 	# Apply dynamic colors to cards based on values
 	_apply_metric_colors(moisture, fire_risk, seed_vitality, animate)
@@ -576,34 +872,32 @@ func load_dashboard_data(data: Dictionary, animate: bool = true) -> void:
 
 func _apply_metric_colors(moisture: String, fire_risk: String, seed_vitality: String, animate: bool) -> void:
 	# 1. Fire Risk Color: High -> Red, Medium -> Orange, Low -> Green
-	var fire_color := Color.WHITE
+	var fire_color := Color(0.11, 0.21, 0.16)
 	var fr_lower := fire_risk.to_lower()
 	if "high" in fr_lower or "extreme" in fr_lower:
-		fire_color = Color(0.95, 0.26, 0.21) # Vivid Red
+		fire_color = Color(0.34, 0.15, 0.14)
 	elif "medium" in fr_lower or "moderate" in fr_lower:
-		fire_color = Color(1.0, 0.6, 0.0)    # Orange
+		fire_color = Color(0.32, 0.24, 0.12)
 	elif "low" in fr_lower:
-		fire_color = Color(0.3, 0.8, 0.4)    # Soft Green
+		fire_color = Color(0.13, 0.29, 0.19)
 
-	# 2. Moisture Level Color: Good/High/Adequate -> Blue, Low/Dry -> Red
-	var moisture_color := Color.WHITE
+	var moisture_color := Color(0.11, 0.21, 0.16)
 	var m_lower := moisture.to_lower()
 	if "good" in m_lower or "high" in m_lower or "adequate" in m_lower or "optimal" in m_lower:
-		moisture_color = Color(0.2, 0.6, 1.0) # Bright Blue
+		moisture_color = Color(0.13, 0.24, 0.31)
 	elif "moderate" in m_lower or "medium" in m_lower:
-		moisture_color = Color(0.3, 0.7, 0.9) # Cyan / Muted Blue
+		moisture_color = Color(0.13, 0.27, 0.29)
 	elif "low" in m_lower or "dry" in m_lower:
-		moisture_color = Color(0.95, 0.26, 0.21) # Red
+		moisture_color = Color(0.34, 0.15, 0.14)
 
-	# 3. Seed Vitality Color: High/Good -> Green, Low -> Red
-	var seed_color := Color.WHITE
+	var seed_color := Color(0.11, 0.21, 0.16)
 	var sv_lower := seed_vitality.to_lower()
 	if "high" in sv_lower or "good" in sv_lower or "excellent" in sv_lower:
-		seed_color = Color(0.18, 0.8, 0.44) # Green
+		seed_color = Color(0.13, 0.29, 0.19)
 	elif "medium" in sv_lower or "moderate" in sv_lower:
-		seed_color = Color(1.0, 0.75, 0.0) # Yellow/Gold
+		seed_color = Color(0.32, 0.27, 0.12)
 	elif "low" in sv_lower or "poor" in sv_lower:
-		seed_color = Color(0.95, 0.26, 0.21) # Red
+		seed_color = Color(0.34, 0.15, 0.14)
 
 	# Animate color transitions
 	_animate_card_color(fire_risk_box, fire_color, animate)
@@ -615,11 +909,15 @@ func _animate_card_color(card: PanelContainer, target_color: Color, animate: boo
 	if card == null:
 		return
 
+	var panel_style := card.get_theme_stylebox("panel") as StyleBoxFlat
+	if panel_style == null:
+		return
+
 	if animate:
 		var tween := create_tween()
-		tween.tween_property(card, "modulate", target_color, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(panel_style, "bg_color", target_color, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	else:
-		card.modulate = target_color
+		panel_style.bg_color = target_color
 
 
 func _set_log(message: String) -> void:
