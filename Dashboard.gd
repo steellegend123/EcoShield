@@ -12,7 +12,9 @@ extends Control
 @onready var fire_risk_label: Label = $MainContainer/MetricsGrid/FireRiskBox/Label
 @onready var seed_vitality_label: Label = $MainContainer/MetricsGrid/SeedVitality/Label
 
-@onready var photo_preview: RichTextLabel = $MainContainer/RichTextLabel
+@onready var photo_preview: PanelContainer = $MainContainer/PhotoFrame
+@onready var photo_preview_texture: TextureRect = $MainContainer/PhotoFrame/FrameContent/PhotoTexture
+@onready var photo_placeholder: Label = $MainContainer/PhotoFrame/FrameContent/PhotoPlaceholder
 @onready var chat_log: RichTextLabel = $MainContainer/ChatContainer/ChatLog
 @onready var http_request: HTTPRequest = $HTTPRequest
 @onready var scan_button: Button = $ScanButton
@@ -61,6 +63,7 @@ var current_image_source_path: String = ""
 
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	_configure_photo_frame()
 	_configure_mobile_layout()
 
 	# Configure RichTextLabels to auto-expand vertically
@@ -102,6 +105,17 @@ func _ready() -> void:
 	}, false)
 
 	_set_log("Select a grassland photo to begin analysis.")
+
+
+func _configure_photo_frame() -> void:
+	photo_preview.clip_contents = true
+	photo_preview_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo_preview_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	photo_placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	photo_placeholder.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	photo_placeholder.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	photo_placeholder.add_theme_color_override("font_color", Color(0.67, 0.79, 0.7))
+	photo_placeholder.add_theme_font_size_override("font_size", 26)
 
 
 func _configure_mobile_layout() -> void:
@@ -235,19 +249,17 @@ func _configure_mobile_layout() -> void:
 		chat_log.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 
 	if photo_preview != null:
-		photo_preview.bbcode_enabled = true
 		var preview_height := clampf(viewport_size.y * 0.32, 430.0, 760.0)
 		photo_preview.custom_minimum_size = Vector2(0, preview_height)
 		photo_preview.custom_maximum_size = Vector2(-1, preview_height + 160.0)
-		photo_preview.fit_content = true
-		photo_preview.scroll_active = false
-		photo_preview.add_theme_font_override("normal_font", ui_font)
-		photo_preview.add_theme_font_size_override("normal_font_size", 26)
-		photo_preview.add_theme_color_override("default_color", Color(0.67, 0.79, 0.7))
-		photo_preview.add_theme_stylebox_override("normal", _mobile_surface_style(
+		photo_preview.add_theme_stylebox_override("panel", _mobile_surface_style(
 			Color(0.07, 0.12, 0.09), Color(0.16, 0.27, 0.2), 24, 18
 		))
-		photo_preview.text = "[center][color=#9bb8a4]Your selected photo will appear here[/color]\n[color=#6f8b78]Use the button below to capture or choose an image[/color][/center]"
+		photo_placeholder.add_theme_font_override("font", ui_font)
+		photo_placeholder.add_theme_font_size_override("font_size", 26)
+		photo_placeholder.add_theme_color_override("font_color", Color(0.67, 0.79, 0.7))
+		photo_preview_texture.texture = null
+		photo_placeholder.visible = true
 
 	if scan_button != null:
 		scan_button.text = "Scan a photo"
@@ -712,25 +724,15 @@ func _show_uploaded_image(image: Image) -> void:
 	if photo_preview == null:
 		return
 
-	photo_preview.clear()
 	if image == null or image.is_empty():
-		photo_preview.append_text("Uploaded image preview unavailable.")
+		photo_preview_texture.texture = null
+		photo_placeholder.text = "Uploaded image preview unavailable."
+		photo_placeholder.visible = true
 		return
 
 	current_preview_texture = ImageTexture.create_from_image(image)
-	photo_preview.append_text("[center]")
-	var preview_bounds := Vector2(
-		maxf(1.0, get_viewport_rect().size.x - 2.0 * 100.0),
-		minf(700.0, get_viewport_rect().size.y * 0.3)
-	)
-	var image_size := Vector2(image.get_width(), image.get_height())
-	var preview_scale := minf(preview_bounds.x / image_size.x, preview_bounds.y / image_size.y)
-	photo_preview.add_image(
-		current_preview_texture,
-		maxi(1, roundi(image_size.x * preview_scale)),
-		maxi(1, roundi(image_size.y * preview_scale))
-	)
-	photo_preview.append_text("[/center]")
+	photo_preview_texture.texture = current_preview_texture
+	photo_placeholder.visible = false
 
 
 func _request_sambanova_analysis() -> void:

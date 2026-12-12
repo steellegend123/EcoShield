@@ -333,11 +333,41 @@ theme_override_font_sizes/italics_font_size = 50
 theme_override_font_sizes/mono_font_size = 50
 theme_override_styles/normal = SubResource("StyleBoxFlat_1cli1")
 
-[node name="RichTextLabel" type="RichTextLabel" parent="MainContainer" unique_id=242290932]
+[node name="PhotoFrame" type="PanelContainer" parent="MainContainer" unique_id=242290932]
 custom_minimum_size = Vector2(0, 220)
 custom_maximum_size = Vector2(-1, 260)
 layout_mode = 2
-size_flags_vertical = 2
+clip_contents = true
+
+[node name="FrameContent" type="Control" parent="MainContainer/PhotoFrame" unique_id=1450293677]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+
+[node name="PhotoTexture" type="TextureRect" parent="MainContainer/PhotoFrame/FrameContent" unique_id=1844310352]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PhotoPlaceholder" type="Label" parent="MainContainer/PhotoFrame/FrameContent" unique_id=837104952]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Your selected photo will appear here\nUse the button below to capture or choose an image"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="ScanButton" type="Button" parent="." unique_id=58861354]
 custom_minimum_size = Vector2(120, 120)
