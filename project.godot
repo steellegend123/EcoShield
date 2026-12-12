@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="EcoShield AI"
-config/version="3.0.0"
+config/version="3.1.0"
 run/main_scene="uid://ce1uvdqosumgi"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="uid://b3hx31srfe3cx"
@@ -20,7 +20,7 @@ config/windows_native_icon="res://cls/pho/Gemini_Generated_Image_50k92950k92950k
 [display]
 
 window/size/viewport_width=1080
-window/size/viewport_height=1920
+window/size/viewport_height=2400
 window/size/resizable=false
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
